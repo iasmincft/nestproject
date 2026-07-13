@@ -1,15 +1,21 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, UseInterceptors } from '@nestjs/common';
 import { TasksService } from './tasks.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
+import { PaginationDto } from 'src/common/dto/pagination.dto';
+import { LoggerInterceptor } from 'src/common/interceptors/logger.interceptor';
+import { BodyCreateTaskInterceptor } from 'src/common/interceptors/body-create-task.interceptor';
+import { AddHeaderInterceptor } from 'src/common/interceptors/add-header.interceptor';
 
 @Controller('tasks')
+@UseInterceptors(LoggerInterceptor)
+@UseInterceptors(AddHeaderInterceptor)
 export class TasksController {
   constructor(private readonly taksService: TasksService) {}
 
   @Get()
-  getTasks() {
-    return this.taksService.allTasks();
+  getTasks(@Query() paginationDto: PaginationDto) {
+    return this.taksService.allTasks(paginationDto);
   }
 
   @Get(':id')
@@ -19,6 +25,7 @@ export class TasksController {
   }
 
   @Post()
+  @UseInterceptors(BodyCreateTaskInterceptor)
   createTask(@Body() createTaskDto: CreateTaskDto) {
     return this.taksService.create(createTaskDto);
   }
@@ -29,7 +36,7 @@ export class TasksController {
   }
 
   @Delete(':id')
-  deleteTask(@Param('id') id: string) {
+  deleteTask(@Param('id', ParseIntPipe) id: number) {
     return this.taksService.delete(id)
   }
 }

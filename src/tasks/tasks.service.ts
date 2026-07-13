@@ -3,74 +3,99 @@ import { Task } from './entities/task.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { PrismaService } from "../prisma/prisma.service";
+import { PaginationDto } from 'src/common/dto/pagination.dto';
 
 @Injectable()
 export class TasksService {
-
-  private tasks: Task[] = [
-    {
-      id: 1,
-      name: 'Tarefa 1',
-      description: 'Descrição da tarefa 1',
-      completed: false,
-    }
-  ];
+  constructor(private prisma: PrismaService) {}
   
-  allTasks() {
-    return this.tasks;
+  async allTasks(paginationDto?: PaginationDto) {
+
+    const {limit = 10, offset = 0} = paginationDto;
+
+    const allTasks = await this.prisma.task.findMany({
+      take: limit,
+      skip: offset
+    });
+    return allTasks
   }
 
-  oneTask(id: number){
-    const task = this.tasks.find( task => task.id === id);
-
-    if(task) return task;
+  async oneTask(id: number){
+    const task = await this.prisma.task.findFirst({
+      where:{
+        id:id
+      }
+    })
+    if(task?.name) return task
 
     throw new HttpException('Tarefa não encontrada', HttpStatus.NOT_FOUND);
     //exception nativa do nest
     //throw new NotFoundException('Tarefa não encontrada');
   }
 
-  create(createTaskDto: CreateTaskDto) {
-    const newId = this.tasks.length + 1;
-
-    const newTask = {
-      id: newId, 
-      ...createTaskDto,
-      completed: false 
-    }
-
-    this.tasks.push(newTask)
-    return newTask
-  }
-
-  update(id: number, updateTaskDto: UpdateTaskDto){
-    const taskIndex = this.tasks.findIndex(task => task.id === id)
-
-    if(taskIndex < 0){
-      throw new HttpException('Tarefa não encontrada', HttpStatus.NOT_FOUND);
-    }
-
-      const taskItem = this.tasks[taskIndex]
-
-      this.tasks[taskIndex] = {
-        ...taskItem,
-        ...updateTaskDto,
+  async create(createTaskDto: CreateTaskDto) {
+    const newTask = await this.prisma.task.create({
+      data: {
+        name: createTaskDto.name,
+        description: createTaskDto.description,
+        completed: false,
       }
-    
-    return this.tasks[taskIndex]
+    })
+
+    return newTask;
   }
 
-  delete(id: string){
-    const taskIndex = this.tasks.findIndex(task => task.id === Number(id))
+  async update(id: number, updateTaskDto: UpdateTaskDto){
+    try {
+      const findTask = await this.prisma.task.findFirst({
+        where: {
+          id: id
+        }
+      })
 
-    if(taskIndex < 0){
-      throw new HttpException('Tarefa não encontrada', HttpStatus.NOT_FOUND);
+      if (!findTask) {
+        throw new HttpException('Tarefa não encontrada', HttpStatus.NOT_FOUND);
+      }
+
+      const task = await this.prisma.task.update({
+        where: {
+          id: findTask.id
+        },
+        data: updateTaskDto
+      })
+
+      return task;
+
+    } catch (err) {
+      throw new HttpException('Falha ao atualizar essa tarefa', HttpStatus.BAD_REQUEST)
+      console.log(err)
     }
-    
-    this.tasks.splice(taskIndex, 1)
+  }
 
-    return{
-      message: "Tarefa excluida com sucesso!"
+  async delete(id: number){
+    try {
+      const findTask = await this.prisma.task.findFirst({
+        where: {
+          id: id
+        }
+      })
+
+      if(!findTask) {
+        throw new HttpException('Tarefa não encontrada', HttpStatus.NOT_FOUND)
+      }
+
+      await this.prisma.task.delete({
+        where: {
+          id: findTask.id
+        }
+      })
+
+      return {
+        message: "Tarefa deletada com sucesso!"
+      }
+    } catch (err) {
+      throw new HttpException('Falha ao deletar essa tarefa', HttpStatus.BAD_REQUEST)
+      console.log(err)
     }
   }
   
