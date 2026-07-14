@@ -7,12 +7,12 @@ export class PaginationDto {
   @Min(0)
   @Max(50)
   @Type(() => Number)
-  limit: number;
+  limit?: number;
 
   @IsOptional()
   @IsInt()
   @Min(0)
   @Type(() => Number)
-  offset: number;
+  offset?: number;
 
 }

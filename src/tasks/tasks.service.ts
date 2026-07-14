@@ -11,7 +11,7 @@ export class TasksService {
   
   async allTasks(paginationDto?: PaginationDto) {
 
-    const {limit = 10, offset = 0} = paginationDto;
+    const {limit = 10, offset = 0} = paginationDto  ?? {};
 
     const allTasks = await this.prisma.task.findMany({
       take: limit,
